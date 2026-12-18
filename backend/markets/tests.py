@@ -125,3 +125,19 @@ class MarketTests(TestCase):
             PROVIDER.parse(HEADER + b"2026-01-03,Japan,120",
                            {"USDJPY", "EURUSD"}, NOW)
         self.assertEqual(Collection.objects.count(), 0)
+
+    def test_portable_fixture_microseconds(self):
+        from django.core import serializers
+
+        batch = self.load()
+        batch.retrieved_at = NOW.replace(microsecond=123456)
+        data = serializers.serialize("precise", [batch])
+        self.assertEqual(next(serializers.deserialize("precise", data)).object.retrieved_at,
+                         batch.retrieved_at)
+
+    def test_current_quote_uniqueness(self):
+        self.load()
+        row = Price.objects.first()
+        row.pk = None
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            row.save()

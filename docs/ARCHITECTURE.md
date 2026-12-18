@@ -29,3 +29,5 @@ Planned asset coverage includes Iranian free and official FX (distinct IRR and I
 |/admin/|Staff management of instruments. Existing quoted series have immutable identity fields|
 
 Public reads and CSRF-protected sessionless refresh are intended for a single-user loopback installation. The throttle is process-local. Do not expose it on a shared network without access controls, shared rate limits, secure static hosting and authenticated writes.
+## 0.1.5 runtime
+Compose runs Vite, Django and PostgreSQL. Django retains the native built-dashboard route for non-container use. Docker serves the dashboard via Vite only. See [Docker](DOCKER.md) and [database](DATABASE.md).

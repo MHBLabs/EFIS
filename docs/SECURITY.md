@@ -1,0 +1,2 @@
+# Local trust boundary
+Use only on a trusted single-user machine. Compose uses a bootstrap PostgreSQL role with administrative rights for migrations and test databases. Provision separate roles before shared use. Keep debug off. Do not expose application ports beyond loopback or enable permissive CORS. Trusted operators only may import dumps and fixtures. Keep .env private and avoid printing expanded Compose configuration. No trading credentials are required.

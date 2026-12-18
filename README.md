@@ -1,6 +1,8 @@
 # Economic and Financial Intelligence System (EFIS)
 
-A project for an Economic and Financial Intelligence System.
+## Docker development · 0.1.5
+
+Run `./scripts/bootstrap.ps1 -Collect` on PowerShell 7.3+ and open http://localhost:3000/. See [Docker and Linux setup](docs/DOCKER.md), [local development](docs/LOCAL_DEVELOPMENT.md), [recovery](docs/BACKUP_RESTORE.md) and [troubleshooting](docs/TROUBLESHOOTING.md).
 
 ## v0.1.0 · Daily FX dashboard
 
@@ -8,7 +10,7 @@ EFIS collects real Federal Reserve Board H.10 observations via FRED and the [Exc
 
 ### Start locally
 
-Use Python 3.12 and Node 24 with npm. From a checkout of `feature/efis-foundation`, run the commands for your OS. No API credentials required. The initial fetch needs HTTPS access to raw.githubusercontent.com. If unavailable, start the server without that step and use Refresh later. The empty state never substitutes test values.
+Use Python 3.12 and Node 24 with npm. For native development, run the commands for your OS. No API credentials required. The initial fetch needs HTTPS access to raw.githubusercontent.com. If unavailable, start the server without that step and use Refresh later. The empty state never substitutes test values.
 
 #### Linux
 

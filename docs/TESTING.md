@@ -1,0 +1,2 @@
+# Local verification
+Run `docker compose exec backend python manage.py test markets` and repeat with `docker compose exec -e EFIS_DB_ENGINE=sqlite backend python manage.py test markets`. Run makemigrations --check --dry-run and pip check. Run `docker compose exec frontend npm run build` and follow README for Playwright. Keep external refresh opt-in. Test restart by comparing audit_market before and after docker compose restart and docker compose up --wait. See BACKUP_RESTORE.md for the recovery drill.

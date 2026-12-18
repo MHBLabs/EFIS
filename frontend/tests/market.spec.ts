@@ -130,6 +130,7 @@ test("network error, retry, empty state and failed refresh", async ({
 });
 
 test("live provider refresh with CSRF", async ({ page }) => {
+  test.setTimeout(90000);
   test.skip(
     process.env.EFIS_LIVE_TEST !== "1",
     "Opt in to a real network write to the local database.",

@@ -4,6 +4,7 @@
 |---|---|---|
 |0|Environment and repository assessment|Recorded baseline and access probes|
 |1|Market dashboard and collection MVP|Real series, API and browser tests|
+|1.5|Local Docker development (0.1.5)|PostgreSQL, restore, browser and persistence checks|
 |2|Multi-source market data|Second licensed provider, unit and venue reconciliation|
 |3|Historical infrastructure|As-of replay, corrections, retention and restore checks|
 |4|Advanced dashboard|Comparison and accessible export workflows|
