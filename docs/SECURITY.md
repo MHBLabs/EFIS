@@ -1,2 +1,4 @@
 # Local trust boundary
 Use only on a trusted single-user machine. Compose uses a bootstrap PostgreSQL role with administrative rights for migrations and test databases. Provision separate roles before shared use. Keep debug off. Do not expose application ports beyond loopback or enable permissive CORS. Trusted operators only may import dumps and fixtures. Keep .env private and avoid printing expanded Compose configuration. No trading credentials are required.
+## Background processing
+Redis uses the internal Compose network with no published port. Trust only project containers on this network. HTTP requests never select arbitrary URLs. Metadata is descriptive and provider IDs are allowlisted. No external credentials are stored. Snapshot retention is restricted to the H.10 archive. Treat CoinPaprika exports as private. This stack is unsuitable for public hosting.

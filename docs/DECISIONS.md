@@ -7,3 +7,5 @@
 5. On-demand collection avoids a Redis broker, Celery workers and Beat scheduler. Revisit for scheduled or long-running jobs. Native installation is simpler across Windows and Linux than requiring Docker and Compose now. Add hosted GitHub Actions after confirming workflow permissions and budget. Keep checks reproducible locally.
 ## 0.1.5
 Use PostgreSQL 17 for Docker and SQLite for lightweight native use. Keep explicit migrations outside container entrypoints. Use an internal database, local port publishing, same-origin proxy and generated secrets. Verify portable backups by full row digests.
+## 0.2
+Keep daily canonical instruments, isolate revisions by provider and use PostgreSQL session advisory locks across HTTP, CLI and Celery. Keep schedules optional. Persist H.10 bytes once in the same recoverable database as their hash. Limit comparison to descriptive common-date differences pending credible session alignment.
