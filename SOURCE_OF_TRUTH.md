@@ -38,7 +38,7 @@ Use this file for current scope, operating instructions and decisions. [Project 
 22. [Development History](#22-development-history)
 23. [Development Roadmap](#23-development-roadmap)
 24. [Known Limitations and Technical Debt](#24-known-limitations-and-technical-debt)
-25. [Future Integrations](#25-future-integrations)
+25. [Research and Decision Validation](#25-research-and-decision-validation)
 26. [Development Governance](#26-development-governance)
 27. [AI Development Guidelines](#27-ai-development-guidelines)
 28. [Next Development Steps](#28-next-development-steps)
@@ -68,7 +68,7 @@ Future analysis should make uncertainty visible, compare forecasts against simpl
 | BLOCKED | A known dependency or access condition prevents progress |
 | OUT OF SCOPE | Excluded from the current product or authorization |
 
-Current delivery covers local daily collection, revision history, basic validation, a bilingual dashboard, scheduled jobs and recovery. Public deployment, brokerage connectivity, order execution, automated trading and personalized investment advice are **OUT OF SCOPE**. Analytics, news, predictions and decision models remain future work. The separate ChatGPT reporting automation has no dependency on this software.
+Current delivery covers local daily collection, revision history, basic validation, a bilingual dashboard, scheduled jobs and recovery. Public deployment, brokerage connectivity, order execution, automated trading and personalized investment advice are **OUT OF SCOPE**. Analytics, news, predictions and decision models remain future work.
 
 ## 4. Core Principles
 
@@ -125,6 +125,17 @@ flowchart LR
 ```
 
 The three core containers support manual collection independently. The optional jobs profile adds the broker, worker and scheduler. Native development can use SQLite and a prebuilt React bundle. See [architecture](docs/ARCHITECTURE.md).
+
+### Target architecture for future phases
+
+Keep these responsibilities within the modular monolith until measured operational needs justify separation. These are design targets. Section 5 describes delivered capabilities.
+
+1. Acquisition and validation preserve source identity, revisions, units, permissions and time evidence.
+2. Market, news and macro analysis produce dated evidence. Intermarket analysis tests changing relationships by regime. Phase 6.5 will decide the scope of geopolitical analysis. Distinguish documented facts, interpretations, hypotheses and scenarios.
+3. Forecasting produces distributions by horizon. Evidence fusion aligns inputs to a common cutoff, traces shared upstream sources, preserves conflicting evidence and records uncertainty. Compare combined estimates with individual baselines.
+4. A replaceable decision policy proposes an action. Independent risk checks may reduce exposure or veto the proposal. The journal preserves the original inputs, forecast, policy version, risk checks and decision before outcomes arrive.
+
+The **hybrid probabilistic decision engine** starts with interpretable rules. Its interface accepts time-bounded evidence, a forecast, current exposure, liquidity, costs and constraints. Return a proposed action, rationale, uncertainty and invalidation conditions. Support buy, sell, hold, no trade, reduce or increase exposure, close, hedge and remaining in cash. Insufficient evidence allows abstention. Evaluate Bayesian updates, regime conditioning, scenarios and expected utility against the initial policy before adoption.
 
 ## 7. Technology Stack
 
@@ -186,6 +197,14 @@ erDiagram
 The partial unique index `current_daily_provider_quote` permits one current row per instrument, provider and date. The existing price check enforces positive values and ordered bid/ask when present. Protected foreign keys retain referenced history. Prices use `Decimal(26,10)`. The collector assigns consistent provider IDs to the batch and its prices.
 
 Migrations `0001` and `0002` establish the original schema and ten pairs. `0003` seeds sources and crypto, verifies the legacy source name and scopes uniqueness by provider. `0004` adds snapshots. Review collisions before upgrading custom registries. The registry migration is forward-only. See [models](backend/markets/models.py) and [database procedures](docs/DATABASE.md).
+
+### Proposed long-term storage
+
+Keep operational records in PostgreSQL. Evaluate Parquet for historical partitions, DuckDB for analytical queries and compressed archives for infrequently used records. Retain raw responses separately from processed observations where permitted. Keep independent, tested backups even when archives exist.
+
+Model a ten-year horizon where source coverage and rights allow. Measure growth by instrument count, frequency, revisions, indexes and backup copies. Expose measured usage and projected capacity to administrators. Require an approved per-dataset policy before automatic deletion. Phase 3 benchmarks will determine which additional technologies to adopt.
+
+Future temporal contracts must distinguish `observation_time`, `publication_time`, `availability_time`, `retrieval_time`, `ingestion_time`, `first_seen_at` and `effective_time`. Use `as_of` as a query cutoff. Keep public availability and first knowledge by EFIS separate. An unknown release time limits what a replay can establish.
 
 ## 11. Data Sources
 
@@ -249,6 +268,10 @@ EURUSD comparison selects the latest shared date and reports the absolute differ
 - Keep reference, free-market, official, cash and remittance series distinct. Separate spot from futures and identify dated contracts by expiry. Require explicit IRR versus IRT units, buy/sell side, gold purity and weight, coin type, trading session and tested Solar Hijri conversion before enabling Iranian instruments.
 - Treat returns, chart averages, reciprocal prices and cross-source spreads as derived values. Document denominator, horizon and missing-data treatment.
 
+### Future investor analysis
+
+Declare the investor's base currency, quote convention and conversion source. Report nominal, currency-adjusted and real returns separately. Match inflation vintages and periods to the purchasing-power question. For Iranian investors, document market access, liquidity, transfer limits, applicable geographic and regulatory constraints and the opportunity cost of an accessible alternative. Flag unavailable conversions and infeasible trades.
+
 ## 15. API Reference
 
 Use the frontend's relative `/api/` prefix or the local Django origin. The selector `?provider=h10` defaults to H.10. Other allowed IDs are `ecb` and `paprika`. Selection applies to overview, history, refresh, collections and quality.
@@ -288,7 +311,7 @@ The optional `jobs` profile runs one Beat scheduler, a Redis broker and a two-pr
 
 These times are polling choices. A recent pulse verifies the messaging path without establishing provider freshness. Source cooldown is at least ten seconds after completion. Retryable network and HTTP errors allow two additional HTTP attempts with backoff. Longer Retry-After delays propagate to the caller. [Worker tasks](backend/markets/tasks.py) retry transient failures up to twice, normally after 60 and 120 seconds. Delays above one hour defer to a later run. Soft and hard task limits are 165 and 180 seconds.
 
-A running machine and active stack are required. Check attempts after downtime and manually backfill missed windows. Avoid starting another Beat instance. The external ChatGPT automation at 09:00 and 21:00 Tehran time remains independent.
+A running machine and active stack are required. Check attempts after downtime and manually backfill missed windows. Avoid starting another Beat instance.
 
 ## 18. Security and Privacy
 
@@ -396,12 +419,14 @@ The [roadmap](docs/DEVELOPMENT_ROADMAP.md) defines sequencing. The following evi
 | 4 | Planned | Advanced dashboard with accessible comparisons and reliable exports |
 | 5 | Planned | News intelligence with usage rights, timestamps and deduplication |
 | 6 | Planned | Macro releases with reference periods, release calendars and vintages |
-| 7 | Planned | Financial analytics with validated returns, volatility and regime metrics |
+| 6.5 | Decision deferred | Decide whether and how to pursue geopolitical intelligence when reached |
+| 7 | Planned | Financial and intermarket analytics with validated returns, volatility and regime metrics |
 | 8 | Planned | Forecasting and backtesting with temporal holdouts, costs and baselines |
-| 9 | Planned | Risk constraints, decision support and an auditable decision journal |
+| 9 | Planned | Evidence fusion, risk constraints, decision support and an auditable decision journal |
+| 9.5 | Decision deferred | Decide scope and criteria for paper trading and forward validation when reached |
 | 10 | Planned | Automated reporting and notifications with traceable evidence |
 | 11 | Planned | Production deployment subject to approval, security and recovery review |
-| 12 | Planned | Advanced AI and optional external integrations with measured benefit |
+| 12 | Planned | Advanced AI and optional extensions with measured benefit |
 
 ## 24. Known Limitations and Technical Debt
 
@@ -416,13 +441,26 @@ The [roadmap](docs/DEVELOPMENT_ROADMAP.md) defines sequencing. The following evi
 | Single-user development trust model | Remote or multi-user exposure is unsafe | Require security design and separate deployment approval |
 | Incomplete operational evidence | Host reboot and a full weekly cycle remain unverified | Perform controlled recovery and observe scheduled runs |
 
-## 25. Future Integrations
+## 25. Research and Decision Validation
 
-**PROPOSED** candidates include Adaptive Cognitive Systems Research (ACSR) and a Geopolitical Forecasting & Early Warning System. EFIS currently has no runtime dependency on either. If approved later, define a versioned contract for source identity, event time, availability, confidence, corrections and permissions. Test behavior when the optional input is missing or delayed.
+Predefine hypotheses, horizons, eligible assets, benchmarks and metrics. Use point-in-time universes to control survivorship bias. Fit preprocessing and models within each chronological training window. Exclude overlapping labels across split boundaries. Run walk-forward validation and reserve an untouched final holdout. Record all trials and account for multiple testing and selection bias.
 
-Independent reporting requirements may inform Phase 10. Do not assume access to another system's scheduler, reports, database or credentials. Keep that automation unchanged. No unrelated repository is required to build, test or operate EFIS.
+| Evaluation | Evidence |
+|---|---|
+| Forecast quality | Compare with naive baselines by horizon and regime. Check probability calibration, proper scores and interval coverage where applicable. |
+| Decision quality | Evaluate policy compliance, expected utility, alternatives, conflicting evidence and risk limits using only information available at the cutoff. |
+| Financial performance | Simulate feasible fills after the decision. Include spread, slippage, fees, sizing, overlapping positions and portfolio accounting. Report net performance, turnover and drawdown against accessible benchmarks. |
+
+Version datasets, code, settings and models. Monitor distribution shifts, validate retraining independently and retain a tested rollback path. Model promotion requires review. No live execution is authorized. Any future consideration requires prior paper trading and forward validation with timestamped decisions and simulated fills.
 
 ## 26. Development Governance
+
+### Coordination across development environments
+
+Before proposing a phase, check the latest reviewed reference and roadmap against the target Git revision. Use the verified commit for implementation, a dated local audit for runtime facts, this document for current scope, the roadmap for sequence, project state for historical checkpoints and decision records for architectural rationale. Record unresolved discrepancies with their evidence. Preserve previous measurements.
+
+Conversation proposals require owner approval before changing scope or sequencing. Synchronize both planning documents when sequencing changes. Record the branch and commit when handing work between environments. Distinguish branch proposals from merged changes.
+
 
 GitHub is the authoritative code repository. Inspect the worktree and remote references before work. Preserve local changes, branch from a verified base and keep commits small enough to review. Inspect staged paths and content for secrets, generated files and unrelated changes. Push only authorized branches and compare the local SHA with the exact remote reference. Merging and deployment require explicit approval.
 
@@ -434,14 +472,14 @@ Before closing a phase, complete the maintenance checklist in section 29 and fol
 
 1. Read [project state](docs/PROJECT_STATE.md) first, then this reference and the relevant topic guides. Follow the current user request and repository instructions. Communicate with the user in Persian.
 2. Check branch identity, local changes, relevant tests and actual service availability. Resolve stale status claims with evidence. Do not infer the contents of a database from a prior report.
-3. Stay inside EFIS. Avoid external repositories, reporting automations, global machine settings and deployment changes unless separately authorized.
+3. Stay inside EFIS. Avoid external repositories, global machine settings and deployment changes unless separately authorized.
 4. Work incrementally. Preserve source-specific history, units, decimal precision and timestamps. Use labeled synthetic fixtures only in tests. Report real provider access failures without bypassing restrictions.
 5. Exercise affected paths and disclose what was executed, failed, skipped or blocked. Include reproduction steps and concrete evidence. Keep private datasets and credentials out of generated artifacts.
 6. Review the final diff, maintain the reference at phase completion and report the actual branch and synchronization status. Avoid silently implementing later roadmap phases.
 
 ## 28. Next Development Steps
 
-**Recommended next phase: Phase 3, historical data infrastructure.** Establish the following evidence before relying on the data for historical research.
+**Phase 3 — Historical Data & Research Infrastructure** targets version 0.3.0. Follow the [3.0–3.9 plan and exit criteria](docs/DEVELOPMENT_ROADMAP.md#phase-3--historical-data--research-infrastructure), starting with Phase 2 stabilization. Establish the following evidence before relying on the data for historical research.
 
 1. Review at least one full weekly run of scheduled attempts, including the weekly archive, weekday releases and weekend crypto. Distinguish missing jobs from legitimate no-change batches.
 2. Inventory available timestamps per source. Define explicit unknown values, release evidence, retrieval time, ingestion time and first availability to EFIS. Document what cannot be reconstructed.
