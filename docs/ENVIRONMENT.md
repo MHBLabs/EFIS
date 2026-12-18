@@ -5,3 +5,5 @@ Debian 13.7 x86-64. The shell reports 3 CPUs, with a cgroup quota of 2 CPU equiv
 Restricted network. The ordinary command sandbox could not reach the proxy. The permitted network path reached PyPI, npm and raw.githubusercontent.com. Frankfurter's v1 latest API received a proxy 403. No grant changes or private keys required. Outside this workspace verify access independently.
 
 Chromium and Playwright installed. Cloud Desktop tools offered. Only SSH appeared in the portal list. No hosted HTTP URL or automatic SSH preview forwarding tool. Use localhost in Cloud Desktop. This is a temporary development runtime. Windows compatibility is a design target and requires a separate Windows run.
+
+Cloud Desktop was subsequently verified by opening the loopback dashboard in shared Chrome. Playwright used /usr/bin/chromium in separate test sessions. Browser launch, local socket binding and outbound provider/package traffic required the environment's approved execution path.
