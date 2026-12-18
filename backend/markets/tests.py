@@ -100,3 +100,28 @@ class MarketTests(TestCase):
         self.load()
         self.assertEqual(self.client.post("/api/refresh/").status_code, 502)
         self.assertEqual(Price.objects.count(), 3)
+
+    def test_staff_management_and_distinct_iranian_rates(self):
+        from django.contrib.auth import get_user_model
+
+        url = "/admin/markets/instrument/add/"
+        self.assertEqual(self.client.get(url).status_code, 302)
+        admin = get_user_model().objects.create_superuser(username="operator")
+        self.client.force_login(admin)
+        for quote, market in (("IRT", "free"), ("IRR", "official")):
+            symbol = f"USD{quote}_{market.upper()}"
+            response = self.client.post(url, {
+                "symbol": symbol, "name": symbol, "asset_class": "fx",
+                "base_currency": "USD", "quote_currency": quote,
+                "unit": f"{quote} per USD", "venue": "Unmapped",
+                "contract": "spot", "market": market, "rank": 20, "active": "on",
+            })
+            self.assertEqual(response.status_code, 302)
+            self.assertFalse(PROVIDER.supports(Instrument.objects.get(symbol=symbol)))
+        self.assertEqual(Price.objects.count(), 0)
+
+    def test_no_silent_partial_coverage(self):
+        with self.assertRaises(ProviderError):
+            PROVIDER.parse(HEADER + b"2026-01-03,Japan,120",
+                           {"USDJPY", "EURUSD"}, NOW)
+        self.assertEqual(Collection.objects.count(), 0)
