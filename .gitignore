@@ -14,3 +14,12 @@ playwright-report/
 .vscode/
 .idea/
 .coverage
+backups/
+exports/
+snapshots/
+*.dump
+*.sqlite*
+*.db
+*.sql
+*.sql.gz
+pgdata/

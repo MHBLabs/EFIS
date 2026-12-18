@@ -30,7 +30,7 @@ def health(request):
         Price.objects.exists()
     except DatabaseError:
         return Response({"status": "unavailable"}, status=503)
-    return Response({"status": "ok", "version": "0.1.0"})
+    return Response({"status": "ok", "version": "0.1.5"})
 
 
 class InstrumentSerializer(serializers.ModelSerializer):
