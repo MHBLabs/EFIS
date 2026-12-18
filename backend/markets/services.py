@@ -52,6 +52,10 @@ def collect(provider: MarketProvider = PROVIDER, trigger="cli"):
             raise ProviderError("Inactive provider")
         if source.next_allowed and source.next_allowed > now:
             raise Throttled
+        # No other writer can own this provider while its advisory lock is held.
+        Attempt.objects.filter(provider=source, status="running",
+                               started__lt=now - timedelta(minutes=5)).update(
+                                   status="interrupted", finished=now)
         attempt = Attempt.objects.create(provider=source, trigger=trigger)
         try:
             instruments = {i.symbol: i for i in Instrument.objects.filter(active=True)
@@ -88,8 +92,12 @@ def collect(provider: MarketProvider = PROVIDER, trigger="cli"):
 
 def finish(attempt, source, wait=0):
     attempt.finished = timezone.now()
-    source.next_allowed = attempt.finished + timedelta(
-        seconds=max(source.metadata["minimum_interval_seconds"], min(wait, 86400)))
+    seconds = max(source.metadata["minimum_interval_seconds"], wait)
+    if seconds > 365 * 86400:
+        source.active = False
+        source.save(update_fields=["active"])
+        seconds = 365 * 86400
+    source.next_allowed = attempt.finished + timedelta(seconds=seconds)
     source.save(update_fields=["success", "failure", "error", "next_allowed"])
     attempt.save()
 
@@ -104,6 +112,10 @@ def persist(source, instruments, snapshot):
         missing=snapshot.missing, details={"duplicates": snapshot.duplicates})
     rows = Price.objects.filter(instrument__in=instruments.values(), provider=source, current=True)
     existing = {(row.instrument_id, row.source_date): row for row in rows}
+    # Preserve provenance when enriching a legacy row from the exact same bytes.
+    identical = set(Collection.objects.filter(provider=source, sha256=snapshot.sha256)
+                    .values_list("pk", flat=True))
+    enriched = []
     previous = {}
     inserts, replaced = [], []
     for key, price in sorted(snapshot.quotes.items()):
@@ -117,6 +129,9 @@ def persist(source, instruments, snapshot):
         if old:
             if (old.price == price and old.source_timestamp == stamp and
                     (not old.raw_value or Decimal(old.raw_value) == Decimal(raw or price))):
+                if not old.raw_value and raw and old.collection_id in identical:
+                    old.raw_value = raw
+                    enriched.append(old)
                 continue
             replaced.append(old.pk)
         flags = []
@@ -130,6 +145,8 @@ def persist(source, instruments, snapshot):
         inserts.append(Price(instrument=instrument, source_date=day, provider=source,
             collection=batch, price=price, raw_value=raw, source_timestamp=stamp,
             flags=flags, quality="suspicious" if "large_move" in flags else "validated"))
+    if enriched:
+        Price.objects.bulk_update(enriched, ["raw_value"], batch_size=500)
     Price.objects.filter(pk__in=replaced).update(current=False, superseded_at=now)
     Price.objects.bulk_create(inserts, batch_size=500)
     batch.inserted = len(inserts)

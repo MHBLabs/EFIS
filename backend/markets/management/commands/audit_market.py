@@ -25,6 +25,9 @@ class Command(BaseCommand):
                 count += 1
             self.stdout.write(f"{model.__name__} {count} {digest.hexdigest()}")
         current = Price.objects.filter(current=True)
+        for group in current.values("provider_id").annotate(
+                first=Min("source_date"), last=Max("source_date")).order_by("provider_id"):
+            self.stdout.write(str(group))
         self.stdout.write(str(current.aggregate(first=Min("source_date"), last=Max("source_date"))))
         self.stdout.write(f"Superseded: {Price.objects.filter(current=False).count()}")
         latest = Collection.objects.order_by("-retrieved_at").first()

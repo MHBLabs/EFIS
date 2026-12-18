@@ -41,7 +41,9 @@ class MarketTests(TestCase):
 
     def test_duplicate_revision_and_reversal(self):
         self.load()
+        Price.objects.update(raw_value="")
         self.assertEqual(self.load().inserted, 0)
+        self.assertFalse(Price.objects.filter(raw_value="").exists())
         self.assertEqual(self.load(CSV.replace(b"0.8", b"0.9")).inserted, 1)
         self.assertEqual(self.load().inserted, 1)
         self.assertEqual(Price.objects.filter(current=True).count(), 3)
@@ -49,7 +51,7 @@ class MarketTests(TestCase):
 
     def test_bad_snapshot(self):
         for raw in [b"", HEADER, HEADER + b"bad", HEADER + b"2026-01-01,Euro,1,2",
-                    HEADER + b"2026-01-06,Euro,1", CSV + b"\n2026-01-03,Euro,2",
+                    HEADER + b"2026-01-06,Euro,1", CSV + b"\n2026-01-03,Euro,2", CSV + b"\n2026-01-01,Euro,0.8",
                     HEADER + b"2026-01-01,Euro,0", HEADER + b"2026-01-01,Euro,-1",
                     HEADER + b"2026-01-01,Euro,NaN", HEADER + b"2026-01-01,Euro,inf"]:
             with self.subTest(raw=raw), self.assertRaises(ProviderError):

@@ -14,5 +14,5 @@ foreach ($name in 'frontend','backend') {
 docker compose up --build -d
 docker compose exec -T backend python manage.py migrate --noinput
 docker compose up --wait --wait-timeout 120
-if ($Collect) { docker compose exec -T backend python manage.py collect }
+if ($Collect) { docker compose exec -T backend python manage.py collect --provider all }
 docker compose ps

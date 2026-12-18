@@ -106,6 +106,8 @@ class Price(models.Model):
                                    Q(ask__gt=0) & Q(bid__lte=F("ask")), name="valid_quote"),
         ]
         indexes = [models.Index(fields=["instrument", "source_date"])]
+
+
 class SnapshotFile(models.Model):
     sha256 = models.CharField(primary_key=True, max_length=64)
     compressed = models.BinaryField()

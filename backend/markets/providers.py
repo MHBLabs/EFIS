@@ -109,6 +109,7 @@ class H10Provider:
         quotes = {}
         missing = duplicates = 0
         original = {}
+        previous = {}
         try:
             rows = csv.reader(io.StringIO(raw.decode("utf-8-sig")), strict=True)
             if next(rows, []) != ["Date", "Country", "Exchange rate"]:
@@ -122,12 +123,17 @@ class H10Provider:
                     continue
                 if observed > today:
                     raise ProviderError("Future observation.")
+                if symbol in previous and observed < previous[symbol]:
+                    raise ProviderError("Unordered H.10 observations")
+                previous[symbol] = observed
                 if not text.strip():
                     missing += 1
                     continue
                 rate = Decimal(text)
                 if not rate.is_finite() or not Decimal("1e-8") <= rate <= Decimal("1e8"):
                     raise ProviderError("Invalid FX reference rate.")
+                if len(text) > 80:
+                    raise ProviderError("Oversized decimal")
                 price = rate if symbol.startswith("USD") else 1 / rate
                 price = price.quantize(Decimal("0.0000000001"))
                 key = (symbol, observed)
@@ -146,6 +152,8 @@ class H10Provider:
 
 
 PROVIDER: MarketProvider = H10Provider()
+
+
 class ECBProvider:
     code = "ecb"
     name = "European Central Bank"
@@ -189,6 +197,8 @@ class ECBProvider:
 
 
 def add_rate(quotes, original, key, value):
+    if len(str(value)) > 80:
+        raise ProviderError("Oversized decimal")
     number = Decimal(str(value))
     if not number.is_finite() or not Decimal("1e-10") <= number < Decimal("1e16"):
         raise ProviderError("Invalid price")

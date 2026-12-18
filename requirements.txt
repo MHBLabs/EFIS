@@ -4,3 +4,5 @@ asgiref==3.14.0
 sqlparse==0.6.1
 tzdata==2025.3 ; sys_platform == "win32"
 psycopg[binary]==3.2.13
+celery[redis]==5.5.3
+typing_extensions==4.16.0

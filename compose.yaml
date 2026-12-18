@@ -14,13 +14,16 @@ services:
       retries: 20
 
   backend:
+    image: efis-backend:local
     build:
       context: .
       dockerfile: backend/Dockerfile
       args:
         PYTHON_IMAGE: ${PYTHON_IMAGE:-python:3.12-slim-bookworm}
-    environment:
+    environment: &app
       <<: *pg
+      EFIS_RETAIN_SNAPSHOTS: ${EFIS_RETAIN_SNAPSHOTS:-1}
+      CELERY_BROKER_URL: redis://redis:6379/0
       EFIS_DB_ENGINE: postgresql
       POSTGRES_HOST: db
       EFIS_SECRET_KEY: ${EFIS_SECRET_KEY:?Set EFIS_SECRET_KEY}
@@ -29,7 +32,7 @@ services:
       EFIS_CSRF_TRUSTED_ORIGINS: "${EFIS_CSRF_TRUSTED_ORIGINS:-http://localhost:${EFIS_FRONTEND_PORT:-3000},http://127.0.0.1:${EFIS_FRONTEND_PORT:-3000}}"
     ports:
       - "127.0.0.1:${EFIS_BACKEND_PORT:-8000}:8000"
-    volumes:
+    volumes: &code
       - ./backend/efis:/app/backend/efis:ro
       - ./backend/markets:/app/backend/markets:ro
     depends_on:
@@ -60,6 +63,43 @@ services:
       interval: 5s
       timeout: 5s
       retries: 20
+
+  redis:
+    image: redis:7.4-alpine
+    profiles: [jobs]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+
+  worker: &jobs
+    profiles: [jobs]
+    image: efis-backend:local
+    pull_policy: never
+    environment: *app
+    volumes: *code
+    depends_on:
+      backend:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: ["celery", "-A", "efis.celery", "worker", "-l", "INFO", "--concurrency=2"]
+    healthcheck:
+      test: ["CMD-SHELL", 'celery -A efis.celery inspect ping -d "celery@$$HOSTNAME" --timeout=5 | grep -q pong']
+      interval: 30s
+      timeout: 15s
+      retries: 5
+
+  beat:
+    <<: *jobs
+    scale: 1
+    command: ["celery", "-A", "efis.celery", "beat", "-l", "INFO", "-s", "/tmp/beat"]
+    healthcheck:
+      test: ["CMD-SHELL", "test -e /tmp/beat && kill -0 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
 
 volumes:
   pgdata:
