@@ -2,7 +2,11 @@ export type Point = {
   source_date: string;
   price: number;
   quality: string;
+  source_timestamp?: string | null;
   collection__source?: string;
+  collection_id?: number;
+  pk?: number;
+  collection__sha256?: string;
   collection__retrieved_at: string;
 };
 export type Instrument = {
@@ -23,6 +27,7 @@ export type Instrument = {
 export type Summary = {
   instruments: Instrument[];
   source: {
+    id: string;
     name: string;
     url: string;
     retrieved_at: string | null;
@@ -52,19 +57,27 @@ export const humanDate = (s: string, fa: boolean, year = true) =>
     year: year ? "numeric" : undefined,
   });
 export const stamp = (s: string | null, fa: boolean) =>
-  s ? humanDate(s, fa) + " · " + s.slice(11, 16) + " UTC" : "—";
+  s
+    ? new Date(s).toLocaleString(fa ? "fa-IR-u-ca-gregory" : "en-GB", {
+        timeZone: "Asia/Tehran",
+        dateStyle: "medium",
+        timeStyle: "short",
+      }) + (fa ? " تهران" : " Tehran")
+    : "—";
 
 export async function api<T>(url: string, options?: RequestInit): Promise<T> {
   const response = await fetch("/api/" + url, options);
   if (!response.ok) throw new Error(String(response.status));
   return response.json();
 }
-export async function sync() {
+export const query = (code: string) =>
+  code === "h10" ? "" : "?provider=" + encodeURIComponent(code);
+export async function sync(code: string) {
   const token = document.cookie
     .split("; ")
     .find((x) => x.startsWith("csrftoken="))
     ?.split("=")[1];
-  return api<{ inserted: number }>("refresh/", {
+  return api<{ inserted: number }>("refresh/" + query(code), {
     method: "POST",
     headers: { "X-CSRFToken": token ?? "" },
   });

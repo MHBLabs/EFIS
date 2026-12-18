@@ -13,6 +13,7 @@ import { Flags } from "./Flags";
 import { Plot } from "./Plot";
 import {
   api,
+  query,
   humanDate,
   Instrument,
   pair,
@@ -32,6 +33,7 @@ const ranges: Record<string, number> = {
   All: 0,
 };
 type Props = {
+  provider: string;
   item: Instrument;
   items: Instrument[];
   select: (s: string) => void;
@@ -40,7 +42,15 @@ type Props = {
   revision: string | null;
 };
 
-export function Chart({ item, items, select, t, fa, revision }: Props) {
+export function Chart({
+  provider,
+  item,
+  items,
+  select,
+  t,
+  fa,
+  revision,
+}: Props) {
   const [history, setHistory] = useState<{
     symbol: string;
     prices: Point[];
@@ -57,7 +67,7 @@ export function Chart({ item, items, select, t, fa, revision }: Props) {
     setHistory(null);
     setError(false);
     api<{ symbol: string; prices: Point[] }>(
-      "instruments/" + item.symbol + "/history/",
+      "instruments/" + item.symbol + "/history/" + query(provider),
       { signal: cancel.signal },
     )
       .then(setHistory)
@@ -65,7 +75,7 @@ export function Chart({ item, items, select, t, fa, revision }: Props) {
         if (!cancel.signal.aborted) setError(true);
       });
     return () => cancel.abort();
-  }, [item.symbol, revision, retry]);
+  }, [provider, item.symbol, revision, retry]);
   useEffect(() => {
     const close = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -105,6 +115,10 @@ export function Chart({ item, items, select, t, fa, revision }: Props) {
       "quality",
       "collection__source",
       "collection__retrieved_at",
+      "source_timestamp",
+      "collection_id",
+      "pk",
+      "collection__sha256",
     ] as const;
     const csv = [
       "symbol," + fields.join(","),

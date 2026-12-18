@@ -20,11 +20,13 @@ import "@fontsource-variable/inter";
 import "@fontsource-variable/vazirmatn";
 import "./styles.css";
 import mark from "./mark.svg";
+import { Sources } from "./Sources";
 import { Chart } from "./Chart";
 import { Flags } from "./Flags";
 import { Spark } from "./Plot";
 import {
   api,
+  query,
   humanDate,
   Instrument,
   pair,
@@ -191,7 +193,9 @@ function InstrumentList({ items, current, select, t, full, fa }: ListProps) {
                     </span>
                     <span>
                       {i.latest
-                        ? t("Validated", "معتبر")
+                        ? i.latest.quality === "suspicious"
+                          ? t("Review", "نیازمند بررسی")
+                          : t("Validated", "معتبر")
                         : i.supported
                           ? t("No data", "بدون داده")
                           : t("Unmapped", "بدون منبع")}
@@ -249,6 +253,7 @@ function App() {
   const items = summary?.instruments ?? [];
   const item = items.find((i) => i.symbol === symbol) ?? items[0];
   const source = summary?.source;
+  const code = source?.id ?? "h10";
   const latest = item?.latest;
   const age = item?.age_days;
   useEffect(() => {
@@ -258,12 +263,14 @@ function App() {
       ? "light"
       : "dark";
   }, [fa, light]);
-  async function load(refresh = false) {
+  async function load(refresh = false, target = code) {
     setBusy(true);
     setMessage("");
     try {
-      const result = refresh ? await sync() : null;
-      setSummary(await api<Summary>("overview/"));
+      const result = refresh ? await sync(target) : null;
+      setSummary(await api<Summary>("overview/" + query(target)));
+      if (target !== code)
+        setSymbol(target === "paprika" ? "BTCUSD" : "EURUSD");
       if (result) setMessage(result.inserted ? "new" : "same");
     } catch (error) {
       setMessage(
@@ -389,7 +396,12 @@ function App() {
                 : titles[page]}
             </h1>
             <p>
-              {t("Daily FX reference rates", "نرخ‌های مرجع روزانهٔ ارز")}
+              {code === "paprika"
+                ? t(
+                    "Daily USD aggregates · delayed",
+                    "قیمت تجمیعی روزانه به دلار · با تأخیر",
+                  )
+                : t("Daily FX reference rates", "نرخ‌های مرجع روزانهٔ ارز")}
               {observation && (
                 <>
                   <span className="dot" /> <bdi>{observation}</bdi>
@@ -412,6 +424,26 @@ function App() {
               {busy ? t("Loading…", "دریافت…") : t("Refresh", "به‌روزرسانی")}
             </button>
           </div>
+        </div>
+        <div
+          className="sources"
+          role="group"
+          aria-label={t("Market and provider", "بازار و منبع")}
+        >
+          {[
+            ["h10", t("Forex · H.10", "ارز · H.10")],
+            ["ecb", t("Forex · ECB", "ارز · ECB")],
+            ["paprika", t("Crypto · CoinPaprika", "رمزارز · CoinPaprika")],
+          ].map(([id, name]) => (
+            <button
+              key={id}
+              disabled={busy}
+              aria-pressed={id === code}
+              onClick={() => void load(false, id)}
+            >
+              {name}
+            </button>
+          ))}
         </div>
         {message && (
           <div className="notice" role="status">
@@ -443,6 +475,8 @@ function App() {
             <Cards items={items} select={select} t={t} />
             <div className="workspace">
               <Chart
+                key={code}
+                provider={code}
                 item={item}
                 items={items}
                 select={select}
@@ -490,26 +524,55 @@ function App() {
               {source.name}
             </h2>
             <p>
-              {t(
-                "Federal Reserve Board via FRED and the datasets/exchange-rates archive. Daily spot reference observations, published with a delay. No executable bids or asks.",
-                "نرخ مرجع روزانهٔ بازار نقدی از فدرال رزرو از طریق FRED و آرشیو عمومی با تأخیر انتشار. نرخ خرید و فروش معاملاتی در دسترس نیست.",
-              )}
+              {code === "ecb"
+                ? t(
+                    "European Central Bank · 90-day direct EUR/USD reference rates. Non-executable.",
+                    "بانک مرکزی اروپا · نرخ مرجع مستقیم یورو به دلار برای ۹۰ روز اخیر، غیرمعاملاتی.",
+                  )
+                : code === "paprika"
+                  ? t(
+                      "CoinPaprika USD aggregates for completed UTC dates. Personal use only.",
+                      "قیمت تجمیعی دلاری CoinPaprika برای روزهای کامل UTC، فقط برای استفادهٔ شخصی.",
+                    )
+                  : t(
+                      "Federal Reserve Board via FRED and the datasets/exchange-rates archive. Daily spot reference observations, published with a delay. No executable bids or asks.",
+                      "نرخ مرجع روزانهٔ بازار نقدی از فدرال رزرو از طریق FRED و آرشیو عمومی با تأخیر انتشار. نرخ خرید و فروش معاملاتی در دسترس نیست.",
+                    )}
             </p>
-            <p>
-              {t(
-                "The archive uses local currency per USD. EFIS inverts EUR, GBP, AUD and NZD pairs. Blank rows are skipped. Cards compare 30 observations. The list compares the latest two.",
-                "واحد منبع ارز محلی به ازای یک دلار است. نرخ یورو، پوند و دلار استرالیا و نیوزیلند معکوس می‌شود. مقادیر خالی حذف می‌شوند. کارت‌ها ۳۰ مشاهده و فهرست دو مشاهدهٔ آخر را مقایسه می‌کنند.",
-              )}
-            </p>
+            {code === "h10" && (
+              <p>
+                {t(
+                  "The archive uses local currency per USD. EFIS inverts EUR, GBP, AUD and NZD pairs. Blank rows are skipped. Cards compare 30 observations. The list compares the latest two.",
+                  "واحد منبع ارز محلی به ازای یک دلار است. نرخ یورو، پوند و دلار استرالیا و نیوزیلند معکوس می‌شود. مقادیر خالی حذف می‌شوند. کارت‌ها ۳۰ مشاهده و فهرست دو مشاهدهٔ آخر را مقایسه می‌کنند.",
+                )}
+              </p>
+            )}
             <dl>
               {[
                 [
+                  t("Source observation", "زمان مشاهدهٔ منبع"),
+                  latest?.source_timestamp
+                    ? stamp(latest.source_timestamp, fa)
+                    : sourceDate,
+                ],
+                [
+                  t("Publication", "انتشار"),
+                  code === "h10"
+                    ? t("Weekly archive · delayed", "آرشیو هفتگی · با تأخیر")
+                    : code === "ecb"
+                      ? t(
+                          "Working days · around 16:00 CET",
+                          "روزهای کاری · حدود ۱۶ به وقت اروپای مرکزی",
+                        )
+                      : t(
+                          "Completed UTC dates · delay unknown",
+                          "روزهای کامل UTC · تأخیر نامشخص",
+                        ),
+                ],
+                [
                   t("Integration", "وضعیت اتصال"),
                   source.retrieved_at
-                    ? t(
-                        "Real data · saved snapshot",
-                        "دادهٔ واقعی · نسخهٔ ذخیره‌شده",
-                      )
+                    ? t("Stored observations", "مشاهدات ذخیره‌شده")
                     : t("Awaiting first refresh", "منتظر اولین دریافت"),
                 ],
                 [
@@ -535,9 +598,20 @@ function App() {
               ))}
             </dl>
             <a href={source.url} target="_blank" rel="noreferrer">
-              {t("Source CSV", "فایل منبع")} <ExternalLink />
+              {t("Source", "منبع")} <ExternalLink />
             </a>
           </section>
+        )}
+        {item && source && page !== 1 && (
+          <Sources
+            key={code + item.symbol}
+            code={code}
+            symbol={item.symbol}
+            fa={fa}
+            t={t}
+            revision={source.retrieved_at}
+            details={page === 2}
+          />
         )}
       </main>
     </>

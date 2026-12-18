@@ -142,3 +142,29 @@ test("live provider refresh with CSRF", async ({ page }) => {
   expect(response.status()).toBe(200);
   await expect(page.getByRole("status")).toContainText(/observations/);
 });
+test("provider separation, comparison and crypto history", async ({ page }) => {
+  test.skip(
+    process.env.EFIS_MULTI_TEST !== "1",
+    "Requires seeded ECB and CoinPaprika history.",
+  );
+  await open(page);
+  await page.getByText("Forex · ECB", { exact: true }).click();
+  await expect(page.locator(".instrument")).toHaveCount(1);
+  await expect(page.getByText(/EUR\/USD reference comparison/)).toBeVisible();
+  await expect(page.getByRole("slider")).toBeVisible();
+  await shot(page, "ECB");
+  await page.getByText("Crypto · CoinPaprika", { exact: true }).click();
+  await expect(page.locator(".instrument")).toHaveCount(2);
+  await page.locator(".instrument").filter({ hasText: "ETHUSD" }).click();
+  await expect(page.getByRole("combobox")).toHaveValue("ETHUSD");
+  await expect(page.getByRole("slider")).toBeVisible();
+  await page.setViewportSize({ width: 390, height: 860 });
+  await page.getByLabel("فارسی").click();
+  await expect(page.locator(".monitor")).toContainText("پردازش پس‌زمینه");
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth))
+    .toBe(390);
+  await shot(page, "crypto-fa");
+  await page.locator("nav").getByText("منابع داده").click();
+  await expect(page.getByText("تلاش‌های اخیر")).toBeVisible();
+});
