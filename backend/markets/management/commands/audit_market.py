@@ -1,21 +1,26 @@
 """Read-only verification of the full market registry, batches and observations."""
+import gzip
 import hashlib
 import json
 
 from django.core.management.base import BaseCommand
 from django.db.models import Max, Min
 
-from markets.models import Collection, Instrument, Price
+from markets.models import Attempt, Collection, Instrument, Price, SnapshotFile, Source
 
 
 class Command(BaseCommand):
     help = "Print deterministic checksums and coverage for backup comparisons."
 
     def handle(self, **options):
-        for model in (Instrument, Collection, Price):
+        for model in (Instrument, Collection, Price, Source, Attempt, SnapshotFile):
             digest = hashlib.sha256()
             count = 0
             for row in model.objects.order_by("pk").values().iterator():
+                if model is SnapshotFile:
+                    content = gzip.decompress(row.pop("compressed"))
+                    if hashlib.sha256(content).hexdigest() != row["sha256"]:
+                        raise ValueError("Invalid snapshot checksum")
                 digest.update(json.dumps(row, default=str, sort_keys=True).encode() + b"\n")
                 count += 1
             self.stdout.write(f"{model.__name__} {count} {digest.hexdigest()}")

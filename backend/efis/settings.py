@@ -125,3 +125,4 @@ STATIC_URL = 'static/'
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 SERIALIZATION_MODULES = {"precise": "markets.precise_json"}
+RETAIN_SNAPSHOTS = os.getenv("EFIS_RETAIN_SNAPSHOTS", "1") == "1"

@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, transaction
 from django.test import Client, TestCase
 
-from .models import Collection, Instrument, Price
+from .models import Collection, Instrument, Price, Source
 from .providers import PROVIDER, ProviderError
 from .services import collect
 
@@ -25,6 +25,7 @@ class MarketTests(TestCase):
         Instrument.objects.exclude(symbol__in=["EURUSD", "USDJPY"]).update(active=False)
 
     def load(self, raw=CSV):
+        Source.objects.filter(pk="h10").update(next_allowed=None)
         snapshot = PROVIDER.parse(raw, {"EURUSD", "USDJPY"}, NOW)
         with patch.object(PROVIDER, "fetch", return_value=snapshot):
             return collect()
@@ -95,9 +96,11 @@ class MarketTests(TestCase):
             self.assertEqual(client.post(url, **headers).json()["inserted"], 3)
             self.assertEqual(client.post(url, **headers).status_code, 429)
 
+    @patch("markets.providers.time.sleep", new=lambda _: None)
     @patch("markets.providers.urlopen", side_effect=TimeoutError)
     def test_failed_refresh_retains_data(self, _):
         self.load()
+        Source.objects.filter(pk="h10").update(next_allowed=None)
         self.assertEqual(self.client.post("/api/refresh/").status_code, 502)
         self.assertEqual(Price.objects.count(), 3)
 
