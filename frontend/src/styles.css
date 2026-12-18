@@ -1075,3 +1075,68 @@ h2 small {
     font-size: 11px;
   }
 }
+.sources,
+.monitor-line {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 18px;
+}
+.sources {
+  margin-bottom: 18px;
+  gap: 6px;
+}
+.sources button {
+  color: var(--muted);
+  padding: 7px 12px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font-size: 13px;
+}
+.sources button[aria-pressed="true"] {
+  color: var(--accent);
+  background: var(--soft);
+  border-color: var(--accent);
+}
+.monitor {
+  margin: 16px 0;
+  padding: 16px 20px;
+  font-size: 13px;
+  color: var(--muted);
+}
+.monitor-line {
+  justify-content: space-between;
+  line-height: 1.75;
+}
+.monitor strong,
+.monitor b,
+.monitor h2 {
+  color: var(--text);
+}
+.compare {
+  border-top: 1px solid var(--line);
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.compare h2 {
+  font-size: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+.compare small {
+  display: block;
+  margin-top: 8px;
+  line-height: 1.7;
+}
+.cards:has(.card:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+@media (max-width: 600px) {
+  .sources button {
+    font-size: 12px;
+    padding: 7px 8px;
+  }
+  .monitor {
+    padding: 14px;
+  }
+}

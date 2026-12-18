@@ -1,0 +1,4 @@
+# Development
+Follow [Docker](DOCKER.md) for the primary workflow. Use the README native path for SQLite. Compose reads .env, native Django reads process variables. Use EFIS_FRONTEND_PORT and EFIS_BACKEND_PORT for alternate loopback ports. Native Vite uses the Django port 3000 by default. Change EFIS_API_TARGET for other native backends. Avoid mixing native and Compose listeners.
+Create a staff account with `docker compose exec backend python manage.py createsuperuser`.
+Run `docker compose exec backend python manage.py collect --provider all` for all three sources, or use one of h10, ecb and paprika. Wait at least ten seconds after completion for the same provider. A source outage does not erase existing data. The optional profile can be started after successful migrations. See [schedules](DOCKER.md).

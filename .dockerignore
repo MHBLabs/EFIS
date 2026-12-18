@@ -1,0 +1,12 @@
+**
+!requirements.txt
+!backend/**/*.py
+!frontend/package*.json
+!frontend/index.html
+!frontend/*.ts
+!frontend/src/
+!frontend/src/**
+backend/**/.venv/
+frontend/node_modules/
+**/.env*
+!frontend/tsconfig.json

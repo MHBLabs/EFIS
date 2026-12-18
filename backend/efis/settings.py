@@ -60,12 +60,28 @@ WSGI_APPLICATION = 'efis.wsgi.application'
 # Database
 # https://docs.djangoproject.com/en/5.2/ref/settings/#databases
 
-DATABASES = {
-    'default': {
-        'ENGINE': 'django.db.backends.sqlite3',
-        'NAME': os.getenv("EFIS_DB_PATH") or BASE_DIR / "db.sqlite3",
-    }
-}
+CSRF_TRUSTED_ORIGINS = [
+    origin.strip() for origin in os.getenv("EFIS_CSRF_TRUSTED_ORIGINS", "").split(",")
+    if origin.strip()
+]
+engine = os.getenv("EFIS_DB_ENGINE", "sqlite")
+if engine == "postgresql":
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.postgresql",
+        "NAME": os.environ["POSTGRES_DB"],
+        "USER": os.environ["POSTGRES_USER"],
+        "PASSWORD": os.environ["POSTGRES_PASSWORD"],
+        "HOST": os.getenv("POSTGRES_HOST", "127.0.0.1"),
+        "PORT": os.getenv("POSTGRES_PORT", "5432"),
+        "OPTIONS": {"connect_timeout": 5},
+    }}
+elif engine == "sqlite":
+    DATABASES = {"default": {
+        "ENGINE": "django.db.backends.sqlite3",
+        "NAME": os.getenv("EFIS_DB_PATH") or BASE_DIR / "db.sqlite3",
+    }}
+else:
+    raise ValueError("Unsupported EFIS_DB_ENGINE")
 
 
 # Password validation
@@ -108,3 +124,5 @@ STATIC_URL = 'static/'
 # https://docs.djangoproject.com/en/5.2/ref/settings/#default-auto-field
 
 DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
+SERIALIZATION_MODULES = {"precise": "markets.precise_json"}
+RETAIN_SNAPSHOTS = os.getenv("EFIS_RETAIN_SNAPSHOTS", "1") == "1"

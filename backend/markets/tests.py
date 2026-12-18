@@ -7,7 +7,7 @@ from django.core.exceptions import ValidationError
 from django.db import DatabaseError, IntegrityError, transaction
 from django.test import Client, TestCase
 
-from .models import Collection, Instrument, Price
+from .models import Collection, Instrument, Price, Source
 from .providers import PROVIDER, ProviderError
 from .services import collect
 
@@ -25,6 +25,7 @@ class MarketTests(TestCase):
         Instrument.objects.exclude(symbol__in=["EURUSD", "USDJPY"]).update(active=False)
 
     def load(self, raw=CSV):
+        Source.objects.filter(pk="h10").update(next_allowed=None)
         snapshot = PROVIDER.parse(raw, {"EURUSD", "USDJPY"}, NOW)
         with patch.object(PROVIDER, "fetch", return_value=snapshot):
             return collect()
@@ -40,7 +41,9 @@ class MarketTests(TestCase):
 
     def test_duplicate_revision_and_reversal(self):
         self.load()
+        Price.objects.update(raw_value="")
         self.assertEqual(self.load().inserted, 0)
+        self.assertFalse(Price.objects.filter(raw_value="").exists())
         self.assertEqual(self.load(CSV.replace(b"0.8", b"0.9")).inserted, 1)
         self.assertEqual(self.load().inserted, 1)
         self.assertEqual(Price.objects.filter(current=True).count(), 3)
@@ -48,7 +51,7 @@ class MarketTests(TestCase):
 
     def test_bad_snapshot(self):
         for raw in [b"", HEADER, HEADER + b"bad", HEADER + b"2026-01-01,Euro,1,2",
-                    HEADER + b"2026-01-06,Euro,1", CSV + b"\n2026-01-03,Euro,2",
+                    HEADER + b"2026-01-06,Euro,1", CSV + b"\n2026-01-03,Euro,2", CSV + b"\n2026-01-01,Euro,0.8",
                     HEADER + b"2026-01-01,Euro,0", HEADER + b"2026-01-01,Euro,-1",
                     HEADER + b"2026-01-01,Euro,NaN", HEADER + b"2026-01-01,Euro,inf"]:
             with self.subTest(raw=raw), self.assertRaises(ProviderError):
@@ -95,9 +98,11 @@ class MarketTests(TestCase):
             self.assertEqual(client.post(url, **headers).json()["inserted"], 3)
             self.assertEqual(client.post(url, **headers).status_code, 429)
 
+    @patch("markets.providers.time.sleep", new=lambda _: None)
     @patch("markets.providers.urlopen", side_effect=TimeoutError)
     def test_failed_refresh_retains_data(self, _):
         self.load()
+        Source.objects.filter(pk="h10").update(next_allowed=None)
         self.assertEqual(self.client.post("/api/refresh/").status_code, 502)
         self.assertEqual(Price.objects.count(), 3)
 
@@ -125,3 +130,19 @@ class MarketTests(TestCase):
             PROVIDER.parse(HEADER + b"2026-01-03,Japan,120",
                            {"USDJPY", "EURUSD"}, NOW)
         self.assertEqual(Collection.objects.count(), 0)
+
+    def test_portable_fixture_microseconds(self):
+        from django.core import serializers
+
+        batch = self.load()
+        batch.retrieved_at = NOW.replace(microsecond=123456)
+        data = serializers.serialize("precise", [batch])
+        self.assertEqual(next(serializers.deserialize("precise", data)).object.retrieved_at,
+                         batch.retrieved_at)
+
+    def test_current_quote_uniqueness(self):
+        self.load()
+        row = Price.objects.first()
+        row.pk = None
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            row.save()
